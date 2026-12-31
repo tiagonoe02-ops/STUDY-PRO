@@ -1,73 +1,73 @@
 name: STUDY PRO - Compilar APK Android
 
 on:
-workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
-contents: read
+  contents: read
 
 jobs:
-build:
-name: Compilar STUDY PRO
-runs-on: ubuntu-latest
+  build:
+    name: Compilar STUDY PRO
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Obter código do repositório
-    uses: actions/checkout@v4
+    steps:
+      - name: Obter código do repositório
+        uses: actions/checkout@v4
 
-  - name: Configurar Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '21'
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-  - name: Extrair projeto Android
-    run: |
-      mkdir -p projeto
-      unzip -o study-pro-ai.zip -d projeto
+      - name: Extrair projeto Android
+        run: |
+          mkdir -p projeto
+          unzip -o study-pro-ai.zip -d projeto
 
-      SETTINGS=$(find projeto -type f -name "settings.gradle.kts" | head -n 1)
+          SETTINGS=$(find projeto -type f -name "settings.gradle.kts" | head -n 1)
 
-      if [ -z "$SETTINGS" ]; then
-        echo "ERRO: settings.gradle.kts não encontrado"
-        exit 1
-      fi
+          if [ -z "$SETTINGS" ]; then
+            echo "ERRO: settings.gradle.kts não encontrado"
+            exit 1
+          fi
 
-      PROJECT_DIR=$(dirname "$SETTINGS")
-      echo "Projeto encontrado: $PROJECT_DIR"
-      echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "Projeto encontrado: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-  - name: Configurar Android SDK
-    run: |
-      SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+      - name: Configurar Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
-      yes | "$SDKMANAGER" --licenses || true
+          yes | "$SDKMANAGER" --licenses || true
 
-      "$SDKMANAGER" --install \
-        "platform-tools" \
-        "platforms;android-37" \
-        --channel=3
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            --channel=3
 
-  - name: Verificar Gradle
-    run: |
-      cd "$PROJECT_DIR"
+      - name: Verificar Gradle
+        run: |
+          cd "$PROJECT_DIR"
 
-      if [ ! -f gradlew ]; then
-        echo "ERRO: gradlew não encontrado"
-        exit 1
-      fi
+          if [ ! -f gradlew ]; then
+            echo "ERRO: gradlew não encontrado"
+            exit 1
+          fi
 
-      chmod +x gradlew
+          chmod +x gradlew
 
-  - name: Compilar APK
-    run: |
-      cd "$PROJECT_DIR"
-      ./gradlew --no-daemon --stacktrace :app:assembleDebug
+      - name: Compilar APK
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug
 
-  - name: Disponibilizar APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: STUDY-PRO-APK
-      path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
-      if-no-files-found: error
-      retention-days: 7
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: STUDY-PRO-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
