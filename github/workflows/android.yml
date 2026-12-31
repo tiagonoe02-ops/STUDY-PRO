@@ -15,37 +15,31 @@ steps:
   - name: Obter código do repositório
     uses: actions/checkout@v4
 
-  - name: Configurar Java 17
+  - name: Configurar Java
     uses: actions/setup-java@v4
     with:
       distribution: temurin
-      java-version: '17'
+      java-version: '21'
 
   - name: Extrair projeto Android
     run: |
       mkdir -p projeto
       unzip -o study-pro-ai.zip -d projeto
 
-      echo "===== PROCURAR PROJETO ====="
       SETTINGS=$(find projeto -type f -name "settings.gradle.kts" | head -n 1)
 
       if [ -z "$SETTINGS" ]; then
-        echo "ERRO: settings.gradle.kts não encontrado."
+        echo "ERRO: settings.gradle.kts não encontrado"
         exit 1
       fi
 
       PROJECT_DIR=$(dirname "$SETTINGS")
-      echo "Projeto encontrado em: $PROJECT_DIR"
+      echo "Projeto encontrado: $PROJECT_DIR"
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
   - name: Configurar Android SDK
     run: |
       SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-
-      if [ ! -f "$SDKMANAGER" ]; then
-        echo "ERRO: sdkmanager não encontrado."
-        exit 1
-      fi
 
       yes | "$SDKMANAGER" --licenses || true
 
@@ -54,43 +48,26 @@ steps:
         "platforms;android-37" \
         --channel=3
 
-  - name: Verificar projeto
+  - name: Verificar Gradle
     run: |
       cd "$PROJECT_DIR"
 
-      echo "===== FICHEIROS GRADLE ====="
-      ls -la
-
       if [ ! -f gradlew ]; then
-        echo "ERRO: gradlew não encontrado."
+        echo "ERRO: gradlew não encontrado"
         exit 1
       fi
 
       chmod +x gradlew
 
-  - name: Compilar APK Debug
+  - name: Compilar APK
     run: |
       cd "$PROJECT_DIR"
       ./gradlew --no-daemon --stacktrace :app:assembleDebug
-
-  - name: Preparar APK
-    run: |
-      APK=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" \
-        -type f -name "*.apk" | head -n 1)
-
-      if [ -z "$APK" ]; then
-        echo "ERRO: APK não encontrado."
-        exit 1
-      fi
-
-      cp "$APK" "$GITHUB_WORKSPACE/STUDY-PRO-debug.apk"
-
-      echo "APK preparado com sucesso!"
 
   - name: Disponibilizar APK
     uses: actions/upload-artifact@v4
     with:
       name: STUDY-PRO-APK
-      path: STUDY-PRO-debug.apk
+      path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
       if-no-files-found: error
       retention-days: 7
